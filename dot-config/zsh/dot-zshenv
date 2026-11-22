@@ -34,3 +34,6 @@ export GOPATH="$HOME/.go"
 export HARSHPATH="$HOME/Sync/harsh"
 
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+
+# claude.ai connectors (Gmail) load only in the secretary session; see alias `sec`.
+export ENABLE_CLAUDEAI_MCP_SERVERS=false
