@@ -52,17 +52,15 @@ Repo-wide harness — `AGENTS.md`, spec dirs, module size, `just check` done-gat
 `just` is the automation surface (same as the Python and shell repos): one command, same local/CI behavior. Baseline:
 
 ```just
-version := `git describe --tags --always --dirty 2>/dev/null || echo dev`
-ldflags := "-X main.version=" + version
-
 default:
     @just --list --unsorted
 
+# go build stamps the version from the git tag; see "Version stamping"
 build:
-    go build -ldflags "{{ldflags}}" ./...
+    go build ./...
 
 install:
-    go install -ldflags "{{ldflags}}" ./...
+    go install ./...
 
 test *ARGS:
     go test -race ./... {{ARGS}}
@@ -98,7 +96,24 @@ check: verify lint test vuln
 - Once you're actually shipping cross-platform release artifacts, add `package`/`package-all` recipes that cross-compile per `GOOS`/`GOARCH` and bundle any vendored third-party binaries the tool needs — not needed for an internal-only build.
 - A `smoke` recipe (wired into `check`) that runs the *compiled* binary against a small integration harness (see "Testing") catches classes of bug unit tests structurally can't.
 - **Version stamping** (Go 1.24+): `go build` in a git checkout sets the main module version from the VCS tag. Examples: `v1.2.3`, `v1.2.3+dirty`, or a pseudo-version after the tag. Read it with `debug.ReadBuildInfo()` and `bi.Main.Version`.
-  - `go run` and builds without `.git` report `(devel)`. A Docker build that excludes `.git` is one such case. Keep the `-X main.version` ldflag only for those builds.
+  - `go run` and builds without `.git` report `(devel)`. A Docker build that excludes `.git` is one such case. For those builds only, pass `-ldflags "-X main.version=..."`.
+  - Let the ldflag override the build info, so one function covers both cases:
+
+    ```go
+    // version is set by -ldflags "-X main.version=..." only when the build has no .git.
+    var version string
+
+    func buildVersion() string {
+        if version != "" {
+            return version
+        }
+        if bi, ok := debug.ReadBuildInfo(); ok {
+            return bi.Main.Version
+        }
+        return "(devel)"
+    }
+    ```
+
   - Run `go version -m <binary>` to inspect what got stamped: module version, deps, `vcs.revision`, `vcs.modified`, `CGO_ENABLED`, `GOOS`/`GOARCH`.
 
 ## The lint/vuln tool landscape
@@ -306,7 +321,8 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/myproject ./cmd/myproject
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}" -o /out/myproject ./cmd/myproject
 
 FROM gcr.io/distroless/static-debian12
 COPY --from=builder /out/myproject /myproject
@@ -314,6 +330,7 @@ USER nonroot:nonroot
 ENTRYPOINT ["/myproject"]
 ```
 
+- Keep `.git` out of the build context with `.dockerignore`, and pass the version in: `docker build --build-arg VERSION="$(git describe --tags --always --dirty)" .`.
 - `CGO_ENABLED=0` gives a fully static binary — this is exactly why `modernc.org/sqlite` (cgo-free) matters if the program touches sqlite; `mattn/go-sqlite3` would break this build.
 - `distroless/static` over `scratch` when the binary makes outbound HTTPS calls — it ships CA certs and `/etc/passwd` (for the `nonroot` user); `scratch` has neither. Use `scratch` only for binaries that need nothing else.
 - Copying dependency files (`go.mod`/`go.sum`) before the rest of the source is the same caching trick as the Python Dockerfile in `python-guidelines` — `go mod download` only reruns when dependencies actually change.
