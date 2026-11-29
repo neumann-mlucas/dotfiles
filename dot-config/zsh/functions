@@ -5,14 +5,72 @@ _is_in_git_repo() {
   git rev-parse HEAD > /dev/null 2>&1
 }
 
+# _insert_picked PICKER — zle helper: run PICKER, append its output lines
+# (shell-quoted, space-joined) to the command line.
+_insert_picked() {
+  local out
+  out="$("$1")" && [[ -n $out ]] && {
+    local -a picked=("${(@f)out}")
+    LBUFFER+="${LBUFFER:+ }${(j: :)${(q-)picked[@]}}"
+  }
+  zle reset-prompt
+}
+
+# _git_files MODE — print paths relative to $PWD, one per line.
+# MODE: staged | unstaged (includes untracked) | modified (both) | all.
+# Covers the whole repo, also from a subdirectory.
+_git_files() {
+  local top; top=$(git rev-parse --show-toplevel) || return
+  local -a staged
+  case $1 in
+    staged|modified)
+      # `git diff --name-only` prints root-relative paths; rebase them onto $PWD
+      staged=(${(f)"$(git -c core.quotePath=false diff --name-only --cached)"})
+      (( $#staged )) && realpath -m --relative-to=. -- "$top/"${^staged}
+      ;|
+    unstaged|modified)
+      git -c core.quotePath=false ls-files --modified --deleted --others \
+        --exclude-standard --deduplicate -- "$top"
+      ;;
+    all)
+      git -c core.quotePath=false ls-files -- "$top"
+      ;;
+  esac
+}
+
+# fzf previews for file pickers. Each command expects $f = path.
+_fgit_preview_diff='if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then
+    git diff --color=always -- "$f"; git diff --color=always --cached -- "$f"
+  else
+    bat --color=always --style=numbers -- "$f" 2>/dev/null || cat -- "$f"
+  fi'
+_fgit_preview_blame='git blame --color-by-age --color-lines -- "$f" 2>/dev/null || echo "not tracked"'
+_fgit_preview_status='git -c color.status=always status --short'
+
+# _fgit_file_opts SETF — set $reply to fzf options for a file picker:
+# header with key list; C-f diff (default), C-t status, C-b blame.
+# SETF: shell snippet that sets $f from the fzf line {}.
+_fgit_file_opts() {
+  local setf=$1
+  reply=(
+    --header 'C-f diff · C-t status · C-b blame · ? toggle preview' --header-first
+    --preview "$setf; $_fgit_preview_diff" --preview-label '[ Diff ]'
+    --preview-window right:60%
+    # `change-preview:` form must come last; it takes the rest, parens included
+    --bind "ctrl-f:change-preview-label([ Diff ])+show-preview+change-preview:$setf; $_fgit_preview_diff"
+    --bind "ctrl-t:change-preview-label([ Status ])+show-preview+change-preview:$_fgit_preview_status"
+    --bind "ctrl-b:change-preview-label([ Blame ])+show-preview+change-preview:$setf; $_fgit_preview_blame"
+  )
+}
+
 # GIT — pickers
 
-# fgt — pick files (staged / unstaged / modified / all)
+# fgt — pick files (-s staged / -u unstaged / -m modified, default / -a all)
 fgt() {
   _is_in_git_repo || return 1
 
-  local mode="modified"
-  while getopts ":sum" opt; do
+  local mode="modified" opt OPTIND=1
+  while getopts ":suma" opt; do
     case $opt in
       s) mode="staged" ;;
       u) mode="unstaged" ;;
@@ -22,71 +80,51 @@ fgt() {
   done
   shift $((OPTIND - 1))
 
-  case "$mode" in
-    staged)   git diff --name-only --cached ;;
-    unstaged) git diff --name-only ;;
-    modified) git diff --name-only; git diff --name-only --cached ;;
-    all)      git ls-files ;;
-  esac | sort -u | fzf --query "${*:-}" --multi \
-    --height=80% --layout=reverse --border \
-    --preview 'git diff --color=always -- {}'
+  local -a reply; _fgit_file_opts 'f={}'
+  _git_files "$mode" | sort -u | fzf --query "${*:-}" --multi \
+    --height=80% --layout=reverse --border "${reply[@]}"
 }
 
-fgt-widget() {
-  local -a files
-  local out
-
-  out="$(fgt)" || { zle reset-prompt; return 0; }
-  [[ -n $out ]] || { zle reset-prompt; return 0; }
-
-  files=("${(@f)out}")
-  LBUFFER+="${LBUFFER:+ }${(j: :)${(q-)files[@]}}"
-  zle reset-prompt
-}
+fgt-widget() { _insert_picked fgt; }
 zle -N fgt-widget
 
 # fgst — pick from `git status`
 fgst() {
   _is_in_git_repo || return 1
-  local selection preview_cmd
+  local selection
   # first 3 chars = status codes; rest = path (may contain " -> " for renames)
-  preview_cmd='
-    f=$(printf "%s" {} | cut -c4- | sed "s/.* -> //")
-    if git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
-      git diff --color=always -- "$f"
-      git diff --color=always --cached -- "$f"
-    else
-      bat --color=always --style=numbers "$f" 2>/dev/null || cat -- "$f"
-    fi'
+  local -a reply; _fgit_file_opts 'f=$(printf "%s" {} | cut -c4- | sed "s/.* -> //")'
   selection=$(git -c color.status=always status --short |
-    fzf --height 80% -m --ansi --nth 2..,.. \
-        --preview "$preview_cmd" \
-        --preview-window right:60%) || return 0
+    fzf --height 80% -m --ansi --nth 2..,.. "${reply[@]}") || return 0
   # strip status codes, resolve renames → clean paths
   echo "$selection" | sed -E 's/^...//; s/.* -> //'
 }
 
 fgst-widget() {
   _is_in_git_repo || { zle reset-prompt; return 0; }
-  local out
-  out="$(fgst)" || { zle reset-prompt; return 0; }
-  [[ -n $out ]] || { zle reset-prompt; return 0; }
-  local -a files=("${(@f)out}")
-  LBUFFER+="${LBUFFER:+ }${(j: :)${(q-)files[@]}}"
-  zle reset-prompt
+  _insert_picked fgst
 }
 zle -N fgst-widget
 
-# fgll — pick a commit hash from `git log`
+# fgll — pick commit hashes from `git log --graph`
 fgll() {
   _is_in_git_repo || return 1
+  # first hex run of 7+ chars per line = the hash (it precedes the subject);
+  # graph-only lines have none and print nothing
+  local first_hash='awk '\''match($0, /[0-9a-f]{7,}/) { print substr($0, RSTART, RLENGTH) }'\'
   local selection
   selection=$(git log --date=short --format="%C(green)%C(bold)%cd %C(auto)%h%d %s (%an)" --graph |
     fzf --height 40% --ansi --no-sort --reverse --multi \
-        --preview 'grep -o "[a-f0-9]\{7,\}" <<< {} | head -1 | xargs git show --color=always' \
+        --preview "h=\$($first_hash <<< {}); [[ -n \$h ]] && git show --color=always \$h" \
         --preview-window right:60%) || return 0
-  echo "$selection" | grep -o '[a-f0-9]\{7,\}'
+  eval "$first_hash" <<< "$selection"
 }
+
+fgll-widget() {
+  _is_in_git_repo || { zle reset-prompt; return 0; }
+  _insert_picked fgll
+}
+zle -N fgll-widget
 
 # fgtg — pick a git tag
 fgtg() {
@@ -96,6 +134,12 @@ fgtg() {
         --preview 'git show --color=always {} | head -50' \
         --preview-window right:60%
 }
+
+fgtg-widget() {
+  _is_in_git_repo || { zle reset-prompt; return 0; }
+  _insert_picked fgtg
+}
+zle -N fgtg-widget
 
 # gsw — switch branch (fuzzy pick unless master/develop)
 gsw() {

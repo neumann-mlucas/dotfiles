@@ -219,6 +219,8 @@ bindkey -M menuselect 'j' vi-down-line-or-history
 # ^G  Git files  — fgt-widget        (from functions/)
 # ^S  Status     — fgst-widget       (from functions/;  ^S free via stty -ixon)
 # ^B  Branch     — gsw-widget        (from functions/;  overrides backward-char)
+# ^P  Pick hash  — fgll-widget       (from functions/)
+# ^T  Tag        — fgtg-widget       (from functions/;  replaces fzf ^T)
 # ^K  Kill       — fkill             (from functions/)
 # ^E  Explain    — fman-widget       (from functions/;  overrides end-of-line)
 
@@ -227,11 +229,12 @@ bindkey '^O' fzf-cd-widget
 bindkey '^G' fgt-widget
 bindkey '^S' fgst-widget
 bindkey '^B' gsw-widget
+bindkey '^P' fgll-widget
+bindkey '^T' fgtg-widget
 bindkey '^K' fkill-widget
 bindkey '^E' fman-widget
 
 # scrub old fzf defaults
-bindkey -r '^T'
 bindkey -r '\eC'
 
 #-------------------------------------------------------------------------------
