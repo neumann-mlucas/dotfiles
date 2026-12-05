@@ -153,6 +153,7 @@ Ousterhout, _A Philosophy of Software Design_. Complexity = dependencies + obscu
 - Use `gh` for GitHub API calls.
 - Prefer JSON output (`--json`, `--jq`, `--format json`) over scraping human tables.
 - If a repo has `.codegraph/`, use `codegraph explore` before `rg`/`sed`/`nl` for code understanding, symbols, callers, and data flow.
+- Rust/Go/Python/Lua symbol lookup (definition, references, type, call hierarchy) → load `LSP` via ToolSearch first; fall back to `rg`.
 - Search exact text with `rg`; search paths with `fd`.
 - Search inside PDFs/docx/archives with `rga`; never extract to grep.
 - Use NUL-safe filename pipelines: `fd -0 ... | xargs -0 ...` or `rg -l -0 ... | xargs -0 ...`.
