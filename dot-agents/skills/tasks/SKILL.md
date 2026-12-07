@@ -115,7 +115,6 @@ Run the steps in this order and ask for a decision on each item. Never make the 
 3. Delegated: `+delegated`. Suggest a follow-up for items older than 7 days.
 4. Stale: `task rc.context=none export stale`. Ask if each task is still relevant.
 5. This week: `task rc.context=none export week`. Show the list.
-6. Habits: run the `harsh log --json` command from the Habits section. Show each habit with a broken streak or with `days_until_break` of 0.
 
 ### Handoff for code work
 
@@ -127,27 +126,6 @@ When a coding session stops with work unfinished:
 4. Split work that remains into tasks with `depends:` where order matters.
 
 A new session reads the handoff with `task <uuid> export | jq -r '.[0].annotations[]?.description'`.
-
-## Habits
-
-Habits are not tasks. They live in harsh, a habit tracker with plain-text files:
-
-- `$HARSHPATH/habits` (`~/Sync/harsh/habits`) lists each habit and its frequency: `1` daily, `3/7` three times in 7 days, `1w` weekly.
-- `$HARSHPATH/log` (`~/Sync/harsh/log`) holds one line per entry: `YYYY-MM-DD : <habit> : y|n|s : <comment> : <amount>`.
-
-Rules:
-
-- If `$HARSHPATH` is empty, run harsh as `HARSHPATH=~/Sync/harsh harsh ...`. Without it, harsh creates a new empty `~/.config/harsh`.
-- Read habit state with this command. The raw JSON holds 100 days of entries for each habit, so always filter it:
-
-  ```bash
-  harsh log --json | jq '.habits[] | {name, heading, frequency, streak_status, days_until_break, completed_in_window, logged_today}'
-  ```
-- `harsh ask` is interactive. Never run it. To record an entry, append one line to the log file.
-- Syncthing shares the log with other devices. If `$HARSHPATH` holds `*.sync-conflict-*` files, tell the user before you write.
-- Use the exact habit name from the habits file. Never write `:` inside a comment.
-- Add, change, or retire a habit only when the user asks. Edit the habits file for that.
-- If the user wants a repeat that has a deadline or a cost if missed, make it a recurring task, not a habit.
 
 ## Limits
 
