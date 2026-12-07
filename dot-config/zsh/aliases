@@ -78,4 +78,4 @@ alias hashfiles='fd -t f -0 | xargs -0 -P 0 md5sum | sort -k2'
 
 # claude stuff
 # The secretary session is the only one with claude.ai connectors (Gmail).
-alias sec='ENABLE_CLAUDEAI_MCP_SERVERS=true claude --agent secretary -n tasks --remote-control tasks'
+alias claude-tasks='(cd ~/notes && ENABLE_CLAUDEAI_MCP_SERVERS=true claude --agent secretary -n tasks --remote-control tasks)'
