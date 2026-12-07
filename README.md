@@ -29,7 +29,7 @@ Flags:
 | `dot-bashrc`     | `~/.bashrc`     | rescue shell fallback                                                             |
 | `dot-gitconfig`  | `~/.gitconfig`  |                                                                                   |
 | `dot-zshenv`     | `~/.zshenv`     | bootstrap: sets `ZDOTDIR`, sources `dot-config/zsh/dot-zshenv` (real env)         |
-| `dot-ssh/`       | `~/.ssh/`       | placeholder                                                                       |
+| `dot-ssh/`       | `~/.ssh/`       | `config`: homeserver and GitHub hosts                                             |
 | `dot-agents/`    | `~/.agents/`    | shared `AGENTS.md` + skills (cross-tool location)                                 |
 | `dot-claude/`    | `~/.claude/`    | `CLAUDE.md` link → `dot-agents/`, hooks                                           |
 | `dot-codex/`     | `~/.codex/`     | `AGENTS.md` link → `dot-agents/`                                                  |
