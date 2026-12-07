@@ -40,7 +40,7 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/stop-check.sh",
-            "timeout": 330,
+            "timeout": 1230,
             "statusMessage": "just check"
           }
         ]
