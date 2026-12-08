@@ -4,9 +4,16 @@ Host homeserver
     HostName 192.168.15.12
     User neumann
     Port 3141
-    IdentityFile ~/.ssh/ansible
+    IdentityFile ~/.ssh/ansible_pq
+    IdentitiesOnly yes
 
 Host github.com
     User git
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
+
+# Avoid NIST P-256 (Dec 2026 disclosure); prefer post-quantum hybrids.
+Host *
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
+    HostKeyAlgorithms ssh-mldsa44-ed25519,ssh-ed25519,rsa-sha2-512,rsa-sha2-256
+    PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519,ssh-ed25519,rsa-sha2-512,rsa-sha2-256
