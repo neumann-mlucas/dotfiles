@@ -83,17 +83,4 @@ check 'post-edit: shellcheck via shebang' 2 "$(edit "$tmp/s")"
 printf '#!/usr/bin/env bash\necho "$1"\n' >"$tmp/ok.sh"
 check 'post-edit: clean shell passes' 0 "$(edit "$tmp/ok.sh")"
 
-# --- stop-check -----------------------------------------------------------
-git -C "$tmp" init -q proj
-printf 'check:\n    exit 1\n' >"$tmp/proj/justfile"
-stop() {
-  jq -n --arg d "$1" --argjson a "$2" '{cwd:$d,stop_hook_active:$a}' | "$H/stop-check.sh" >/dev/null 2>&1
-  printf '%s' $?
-}
-check 'stop: failing check blocks' 2 "$(stop "$tmp/proj" false)"
-check 'stop: second attempt allowed' 0 "$(stop "$tmp/proj" true)"
-printf 'check:\n    true\n' >"$tmp/proj/justfile"
-check 'stop: passing check allows' 0 "$(stop "$tmp/proj" false)"
-check 'stop: no justfile -> skip' 0 "$(stop "$tmp/foreign" false)"
-
 exit "$fail"

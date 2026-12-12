@@ -133,7 +133,7 @@ Ousterhout, _A Philosophy of Software Design_. Complexity = dependencies + obscu
 
 ## Testing
 
-- Done = `just check` exits 0 when the repo defines it (a Stop hook runs it).
+- Done = `just check` exits 0 when the repo defines it.
 - Debug: reproduce → isolate → root cause → patch minimal surface → test → verify no regressions.
 - Test changed behavior first.
 - Narrow fast tests before full suite.
