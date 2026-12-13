@@ -19,3 +19,8 @@ done; true
 direnv = "[ -f .envrc ] && command -v direnv >/dev/null && direnv allow || true"
 prek = "[ -f .pre-commit-config.yaml ] && command -v prek >/dev/null && prek install || true"
 codegraph = "[ -d '{{ primary_worktree_path }}/.codegraph' ] && command -v codegraph >/dev/null && codegraph init . || true"
+
+# Inside a Herdr pane, register the new worktree as a Herdr workspace.
+# wt owns worktree creation; Herdr only opens what wt made.
+[[post-start]]
+herdr = "[ -n \"${HERDR_ENV:-}\" ] && herdr worktree open --cwd '{{ primary_worktree_path }}' --path '{{ worktree_path }}' --no-focus >/dev/null || true"
