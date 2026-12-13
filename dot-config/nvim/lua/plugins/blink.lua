@@ -5,7 +5,12 @@ local M = {
   ---@module "blink.cmp"
   ---@type blink.cmp.Config
   opts = {
-    keymap = { preset = "default" },
+    -- Herdr takes <C-space> as its prefix, so the manual trigger moves to <C-x>.
+    keymap = {
+      preset = "default",
+      ["<C-space>"] = false,
+      ["<C-x>"] = { "show", "show_documentation", "hide_documentation" },
+    },
     completion = {
       accept = { auto_brackets = { enabled = false } },
       documentation = { auto_show = true, auto_show_delay_ms = 200 },
