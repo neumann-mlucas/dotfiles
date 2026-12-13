@@ -40,17 +40,17 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- wrap and check for spell in text filetypes
+-- wrap text filetypes; check spelling in commit messages only
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup("wrap_spell"),
   pattern = { "gitcommit", "markdown" },
-  callback = function()
+  callback = function(event)
     vim.opt_local.wrap = true
     vim.opt_local.linebreak = true -- wrap at word boundaries
     vim.opt_local.breakindent = true -- wrapped lines keep the list indent
     vim.opt_local.number = false
     vim.opt_local.relativenumber = false
-    vim.opt_local.spell = true
+    vim.opt_local.spell = event.match == "gitcommit"
   end,
 })
 

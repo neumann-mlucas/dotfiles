@@ -20,6 +20,9 @@ local M = {
       yaml = { "yamllint" },
     }
 
+    -- MD013 (line length) is noise for prose; the trailing "--" ends the rule list.
+    lint.linters.markdownlint.args = { "--stdin", "--disable", "MD013", "--" }
+
     local sqlfluff = require("lint").linters.sqlfluff
     sqlfluff.args = { "lint", "--format=json", "--dialect=postgres", "-" }
     local lint_augroup = vim.api.nvim_create_augroup("lint", { clear = true })
