@@ -77,7 +77,7 @@ auto_switch = false
 # Named punctuation such as minus, comma, ampersand, plus, and backtick is also accepted.
 # Most reliable direct bindings are ctrl+letter, function keys, and explicit modified chords.
 # alt+..., cmd/super, and punctuation-with-modifiers may depend on your terminal/tmux setup.
-prefix = "f12"  # caps+space via keyd ([meta] space = f12)
+prefix = "super+space"  # caps-hold is SUPER (keyd), so caps+space
 
 # Prefix-mode actions
 # help = "prefix+?"
@@ -150,6 +150,19 @@ zoom = ["prefix+z", "ctrl+alt+f"]  # f matches Hyprland super+f
 # command = "lazygit"
 # width = "80%"
 # height = "80%"
+
+# herdr-nvim plugin. prefix+e and prefix+o are taken (edit_scrollback, open_notification_target).
+[[keys.command]]
+key = "ctrl+alt+e"
+type = "plugin_action"
+command = "chmarax.herdr-nvim.toggle"
+description = "nvim sidebar"
+
+[[keys.command]]
+key = "ctrl+alt+o"
+type = "plugin_action"
+command = "chmarax.herdr-nvim.pick-file"
+description = "open file the agent touched"
 
 # Legacy indexed shortcut config is still parsed for compatibility.
 # Prefer switch_tab, switch_workspace, and focus_agent for new configs.

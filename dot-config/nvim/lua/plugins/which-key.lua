@@ -9,6 +9,7 @@ local M = {
       { "<leader>f", group = "find/picker" },
       { "<leader>g", group = "git" },
       { "<leader>h", group = "git hunks" },
+      { "<leader>r", group = "review → herdr agent" },
       { "<leader>u", group = "toggle" },
       { "<leader>w", group = "dictionary" },
       { "<leader>S", desc = "Pipe through bash" },
